@@ -8,7 +8,22 @@ series: ["Azure Learning"]
 draft: false
 ---
 
-MetroPulse Berlin starts with two public sources: the VBB timetable ZIP and an Open-Meteo forecast for Berlin. I wanted to keep both original downloads and make the timetable easy to analyze. That gave my Azure Data Factory workflow a practical requirement: when several runs exist for the same day, the extraction step needs to know which ZIP belongs to the current run.
+**MetroPulse Berlin is a small data pipeline for exploring Berlin’s public transport timetable.** One Azure Data Factory run downloads two public datasets, saves both original files, and unpacks the timetable so I can analyze it. I used the extracted timetable in a local Python notebook to answer one question: how many departures were scheduled each hour at Berlin Hauptbahnhof?
+
+## Project architecture
+
+![MetroPulse architecture. ADF downloads the timetable and forecast into raw storage, extracts the timetable into staging after ingestion succeeds, and a local notebook charts departures from the extracted files.](/projects/metropulse-berlin/architecture.svg)
+
+The `raw` container holds the original VBB timetable ZIP and Open-Meteo forecast JSON. The `staging` container holds the individual timetable files. The forecast stays in `raw`. I downloaded the extracted timetable files for the separate notebook analysis.
+
+## The four ADF pipelines
+
+| Pipeline | What it does |
+| --- | --- |
+| `pl_metropulse_daily` | Starts ingestion, waits for it to finish, then runs extraction on success. |
+| `pl_ingest_sources` | Reads the source list with **Lookup** and calls the download pipeline once per source with **ForEach**. |
+| `pl_ingest_http_to_raw` | Downloads one file with **Copy data** and saves it to `raw`. |
+| `pl_prepare_vbb_static` | Reads the VBB ZIP from `raw` and extracts its files to `staging`. |
 
 ## One configuration file drives both downloads
 
@@ -17,15 +32,6 @@ I put each source URL, destination prefix, and filename in a small CSV. ADF read
 ## One run ID keeps ingestion and extraction in sync
 
 The parent pipeline, `pl_metropulse_daily`, passes an `ingestion_date` and its own run ID to both child pipelines. It waits for ingestion to succeed before starting ZIP extraction. The run ID matters because several manual runs can share an ingestion date. Each gets its own folder, and the extraction step reads from that exact folder.
-
-```text
-pl_metropulse_daily
-  Ingest sources into raw/
-    vbb/gtfs-static/ingestion_date=.../run_id=.../gtfs.zip
-    open-meteo/weather/ingestion_date=.../run_id=.../weather.json
-  After ingestion succeeds, extract the timetable into staging/
-    vbb/gtfs-static/ingestion_date=.../run_id=.../
-```
 
 I configured the extraction source as **Binary** with **ZipDeflate**. The sink writes the individual GTFS files to `staging`, while the original ZIP stays in `raw`. This lets me inspect the input that produced a particular batch of extracted files.
 

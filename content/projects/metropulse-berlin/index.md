@@ -10,9 +10,13 @@ I built an Azure Data Factory workflow that downloads the VBB timetable and a Be
 
 ## From public feeds to staged files
 
+![Project architecture from the VBB and Open-Meteo feeds through ADF and Azure storage to the local Python chart](architecture.svg)
+
 VBB publishes the timetable as a ZIP archive. Open-Meteo provides the forecast as JSON. I stored the endpoints and destination paths in a CSV configuration file, then used ADF Lookup and ForEach activities to pass each source to the same ingestion pipeline.
 
 The parent pipeline passes the ingestion date and run ID to both ingestion and extraction. Extraction starts after ingestion succeeds and reads the archive from that specific run. It writes the individual timetable files to `staging` and keeps the source ZIP in `raw`.
+
+[See the four pipelines and how one run works](/posts/what-happens-in-one-metropulse-run/).
 
 ## A Saturday at Berlin Hauptbahnhof
 
