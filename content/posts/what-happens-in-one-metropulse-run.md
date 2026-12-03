@@ -16,18 +16,19 @@ draft: false
 
 The `raw` container holds the original VBB timetable ZIP and Open-Meteo forecast JSON. The `staging` container holds the individual timetable files. The forecast stays in `raw`. I downloaded the extracted timetable files for the separate notebook analysis.
 
-## The four ADF pipelines
+## The five ADF pipelines
 
 | Pipeline | What it does |
 | --- | --- |
-| `pl_metropulse_daily` | Starts ingestion, waits for it to finish, then runs extraction on success. |
+| `pl_metropulse_daily` | Runs ingestion, extraction, and stop validation in order. |
 | `pl_ingest_sources` | Reads the source list with **Lookup** and calls the download pipeline once per source with **ForEach**. |
 | `pl_ingest_http_to_raw` | Downloads one file with **Copy data** and saves it to `raw`. |
 | `pl_prepare_vbb_static` | Reads the VBB ZIP from `raw` and extracts its files to `staging`. |
+| `pl_validate_vbb_stops` | Checks the extracted `stops.txt` and writes accepted and quarantined rows separately. |
 
 ![ADF Studio canvas showing the parent pipeline's two Execute Pipeline activities connected by a green success arrow](/projects/metropulse-berlin/adf-parent-pipeline.png)
 
-*Parent pipeline in ADF Studio. The green connector runs extraction after ingestion succeeds.*
+*The original ingestion and extraction pipeline. The final three-stage version is shown below.*
 
 ## One configuration file drives both downloads
 
@@ -43,7 +44,7 @@ The parent pipeline, `pl_metropulse_daily`, passes an `ingestion_date` and its o
 
 I configured the extraction source as **Binary** with **ZipDeflate**. The sink writes the individual GTFS files to `staging`, while the original ZIP stays in `raw`. This lets me inspect the input that produced a particular batch of extracted files.
 
-## A successful run in ADF Monitor
+## A successful ingestion and extraction run
 
 On 30 November 2026, ADF Monitor recorded both parent activities as **Succeeded**. These durations are from that run.
 
@@ -51,6 +52,18 @@ On 30 November 2026, ADF Monitor recorded both parent activities as **Succeeded*
 | --- | --- | ---: |
 | `Run_Source_Ingestion` | Succeeded | 53 s |
 | `Run_VBB_Extraction` | Succeeded | 27 s |
+
+## Milestone 4 · What if a stop ID is missing?
+
+A stop ID is how GTFS links a station or platform to its scheduled trips. Once extraction succeeds, the parent pipeline passes that run’s staged folder to `pl_validate_vbb_stops`. The validation reads `stops.txt` from that folder.
+
+![ADF parent pipeline showing successful ingestion, extraction, and stop validation](/projects/metropulse-berlin/adf-milestone-4-pipeline.png)
+
+The Mapping Data Flow splits the rows into two streams. If `stop_id` is null, empty, or whitespace-only, the row goes to a quarantine CSV with a rejection reason. The remaining rows go to the accepted CSV. Keeping them separate makes it possible to review the rejected records while still retaining the original timetable.
+
+![ADF Mapping Data Flow showing accepted stop rows and rejected rows enriched with a reason before quarantine](/projects/metropulse-berlin/adf-milestone-4-data-flow.png)
+
+The three green status checks show that ingestion, extraction, and validation completed in the captured run. The earlier durations apply to the two-step run above.
 
 ## What the timetable can answer
 

@@ -16,7 +16,11 @@ VBB publishes the timetable as a ZIP archive. Open-Meteo provides the forecast a
 
 The parent pipeline passes the ingestion date and run ID to both ingestion and extraction. Extraction starts after ingestion succeeds and reads the archive from that specific run. It writes the individual timetable files to `staging` and keeps the source ZIP in `raw`.
 
-[See the four pipelines and how one run works](/posts/what-happens-in-one-metropulse-run/).
+After extraction succeeds, an ADF Mapping Data Flow checks the staged `stops.txt`. It writes records with a populated stop ID to an accepted CSV and sends records with a missing or blank ID to quarantine with a rejection reason.
+
+![The three successful steps in the MetroPulse parent pipeline](adf-milestone-4-pipeline.png)
+
+[See the five pipelines and the validation flow](/posts/what-happens-in-one-metropulse-run/#milestone-4--what-if-a-stop-id-is-missing).
 
 ## A Saturday at Berlin Hauptbahnhof
 
