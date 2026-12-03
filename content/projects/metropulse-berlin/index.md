@@ -28,4 +28,8 @@ After extraction succeeds, an ADF Mapping Data Flow checks the staged `stops.txt
 
 The notebook counted **2,096 scheduled boarding departures** for the 28 November 2026 service day. It applied calendar exceptions, selected child stops and platforms under Berlin Hauptbahnhof, and kept after-midnight departures with the Saturday service day where the timetable specifies them. The chart shows planned service. The weather data remains available in raw storage for separate analysis.
 
+## Next milestone · Failure and recovery
+
+The planned test will isolate each run’s outputs, trigger a missing-file failure, and replay validation after the fixture is uploaded. An Azure Monitor email will verify that failures can be reported outside ADF Studio. [See the Milestone 5 test steps](https://github.com/MahtabSh/metropulse-berlin-adf/blob/main/docs/milestone-5-recovery-runbook.md).
+
 Data sources: [VBB GTFS datasets](https://unternehmen.vbb.de/digitale-services/datensaetze/) and [Open-Meteo forecast API](https://open-meteo.com/en/docs).

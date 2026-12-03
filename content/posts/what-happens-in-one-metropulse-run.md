@@ -73,4 +73,8 @@ I used a local Python notebook to ask how many departures were scheduled per hou
 
 For the 28 November 2026 service day, the notebook counted **2,096 scheduled departures**. The weather forecast stays in raw storage. The chart uses the timetable alone.
 
+## Next milestone · Failure and recovery
+
+The next step is to give each validation attempt separate output folders, run the validator with a deliberately missing file, then upload the fixture and rerun with the same input folder. The recovery test expects one accepted row and one quarantined row. A separate failed run will test Azure Monitor email delivery. [Read the Milestone 5 runbook](https://github.com/MahtabSh/metropulse-berlin-adf/blob/main/docs/milestone-5-recovery-runbook.md).
+
 Explore the [MetroPulse case study](/projects/metropulse-berlin/) or see the [ADF definitions, configuration, and notebook on GitHub](https://github.com/MahtabSh/metropulse-berlin-adf).
