@@ -20,7 +20,7 @@ After extraction succeeds, an ADF Mapping Data Flow checks the staged `stops.txt
 
 ![The three successful steps in the MetroPulse parent pipeline](adf-milestone-4-pipeline.png)
 
-[See the five pipelines and the validation flow](/posts/what-happens-in-one-metropulse-run/#milestone-4--what-if-a-stop-id-is-missing).
+[See the five pipelines and the validation flow](/posts/what-happens-in-one-metropulse-run/#what-if-a-stop-id-is-missing).
 
 ## A Saturday at Berlin Hauptbahnhof
 
@@ -28,8 +28,8 @@ After extraction succeeds, an ADF Mapping Data Flow checks the staged `stops.txt
 
 The notebook counted **2,096 scheduled boarding departures** for the 28 November 2026 service day. It applied calendar exceptions, selected child stops and platforms under Berlin Hauptbahnhof, and kept after-midnight departures with the Saturday service day where the timetable specifies them. The chart shows planned service. The weather data remains available in raw storage for separate analysis.
 
-## Milestone 5 · Failure and recovery
+## Failure, recovery, and alerting
 
-I completed a recovery drill that isolated each run’s outputs, triggered a missing-file failure, and reran validation after uploading the fixture. The drill also tested Azure Monitor email notifications for pipeline failures. [See the Milestone 5 test steps](https://github.com/MahtabSh/metropulse-berlin-adf/blob/main/docs/milestone-5-recovery-runbook.md).
+I completed a recovery drill that isolated each run’s outputs, triggered a missing-file failure, and reran validation after uploading the fixture. The drill also tested Azure Monitor email notifications for pipeline failures. [See the recovery test steps](https://github.com/MahtabSh/metropulse-berlin-adf/blob/main/docs/milestone-5-recovery-runbook.md).
 
 Data sources: [VBB GTFS datasets](https://unternehmen.vbb.de/digitale-services/datensaetze/) and [Open-Meteo forecast API](https://open-meteo.com/en/docs).

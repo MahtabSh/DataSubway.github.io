@@ -53,7 +53,7 @@ On 30 November 2026, ADF Monitor recorded both parent activities as **Succeeded*
 | `Run_Source_Ingestion` | Succeeded | 53 s |
 | `Run_VBB_Extraction` | Succeeded | 27 s |
 
-## Milestone 4 · What if a stop ID is missing?
+## What if a stop ID is missing?
 
 A stop ID is how GTFS links a station or platform to its scheduled trips. Once extraction succeeds, the parent pipeline passes that run’s staged folder to `pl_validate_vbb_stops`. The validation reads `stops.txt` from that folder.
 
@@ -73,8 +73,8 @@ I used a local Python notebook to ask how many departures were scheduled per hou
 
 For the 28 November 2026 service day, the notebook counted **2,096 scheduled departures**. The weather forecast stays in raw storage. The chart uses the timetable alone.
 
-## Milestone 5 · Failure and recovery
+## Failure, recovery, and alerting
 
-I completed the recovery drill in Azure. I gave each validation attempt separate output folders, ran the validator with a deliberately missing file, then uploaded the fixture and reran validation with the same input folder. I used a separate failed run to test Azure Monitor email delivery. [Read the Milestone 5 runbook](https://github.com/MahtabSh/metropulse-berlin-adf/blob/main/docs/milestone-5-recovery-runbook.md).
+I completed the recovery drill in Azure. I gave each validation attempt separate output folders, ran the validator with a deliberately missing file, then uploaded the fixture and reran validation with the same input folder. I used a separate failed run to test Azure Monitor email delivery. [Read the recovery runbook](https://github.com/MahtabSh/metropulse-berlin-adf/blob/main/docs/milestone-5-recovery-runbook.md).
 
 Explore the [MetroPulse case study](/projects/metropulse-berlin/) or see the [ADF definitions, configuration, and notebook on GitHub](https://github.com/MahtabSh/metropulse-berlin-adf).
