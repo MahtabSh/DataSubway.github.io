@@ -1,26 +1,26 @@
 ---
 title: "What Happens in One MetroPulse Run?"
 date: 2026-11-30
-description: "Follow a single Azure Data Factory run from public transit and weather downloads to an extracted GTFS timetable in Azure Data Lake Storage."
+description: "Follow a scheduled MetroPulse run from public transit and weather feeds to a Delta table of hourly departures, including the Azure errors I fixed along the way."
 categories: ["Azure", "Data Engineering"]
-tags: ["Azure Data Factory", "ADLS Gen2", "GTFS", "Orchestration"]
+tags: ["Azure Data Factory", "Azure Databricks", "ADLS Gen2", "GTFS", "Orchestration"]
 series: ["Azure Learning"]
 draft: false
 ---
 
-**MetroPulse Berlin is a small data pipeline for exploring Berlin’s public transport timetable.** One Azure Data Factory run downloads two public datasets, saves both original files, and unpacks the timetable so I can analyze it. I used the extracted timetable in a local Python notebook to answer one question: how many departures were scheduled each hour at Berlin Hauptbahnhof?
+**MetroPulse Berlin counts scheduled departures at Berlin Hauptbahnhof.** Azure Data Factory downloads the public VBB timetable and an Open-Meteo forecast, preserves both original files, and validates the extracted stop records. Azure Databricks then calculates hourly departure counts and writes them to a Delta table.
 
 ## Project architecture
 
-![MetroPulse architecture. ADF downloads the timetable and forecast into raw storage, extracts the timetable into staging after ingestion succeeds, and a local notebook charts departures from the extracted files.](/projects/metropulse-berlin/architecture.svg)
+![MetroPulse architecture from the ADF schedule through source ingestion, timetable extraction, and stop validation to the Databricks job and Delta table.](/projects/metropulse-berlin/architecture.svg)
 
-The `raw` container holds the original VBB timetable ZIP and Open-Meteo forecast JSON. The `staging` container holds the individual timetable files. The forecast stays in `raw`. I downloaded the extracted timetable files for the separate notebook analysis.
+The `raw` container holds the VBB timetable ZIP and Open-Meteo forecast JSON. The `staging` container holds the extracted timetable files. Databricks reads the staged files through a Unity Catalog volume.
 
 ## The five ADF pipelines
 
 | Pipeline | What it does |
 | --- | --- |
-| `pl_metropulse_daily` | Runs ingestion, extraction, and stop validation in order. |
+| `pl_metropulse_daily` | Runs ingestion, extraction, and stop validation in order, then starts the Databricks job. |
 | `pl_ingest_sources` | Reads the source list with **Lookup** and calls the download pipeline once per source with **ForEach**. |
 | `pl_ingest_http_to_raw` | Downloads one file with **Copy data** and saves it to `raw`. |
 | `pl_prepare_vbb_static` | Reads the VBB ZIP from `raw` and extracts its files to `staging`. |
@@ -28,7 +28,7 @@ The `raw` container holds the original VBB timetable ZIP and Open-Meteo forecast
 
 ![ADF Studio canvas showing the parent pipeline's two Execute Pipeline activities connected by a green success arrow](/projects/metropulse-berlin/adf-parent-pipeline.png)
 
-*The original ingestion and extraction pipeline. The final three-stage version is shown below.*
+*The original ingestion and extraction pipeline. The version that adds stop validation is shown below.*
 
 ## One configuration file drives both downloads
 
@@ -65,13 +65,30 @@ The Mapping Data Flow splits the rows into two streams. If `stop_id` is null, em
 
 The three green status checks show that ingestion, extraction, and validation completed in the captured run. The earlier durations apply to the two-step run above.
 
+## How the schedule and Databricks job fit together
+
+The ADF Schedule trigger converts its scheduled time to Berlin’s calendar date and passes it as `ingestion_date`. Together with the parent run ID, that date identifies the batch in storage. The separate `service_date` parameter selects the day to analyze in the timetable.
+
+After stop validation succeeds, ADF calls a saved Databricks job with three inputs. `stops_folder` is the Unity Catalog volume path to the exact batch, `service_date` selects the timetable day, and `station_id` identifies Berlin Hauptbahnhof. The PySpark notebook applies the GTFS calendar and date exceptions, counts departures where boarding is permitted, and writes the result to `hourly_departures`. Hours after midnight can still belong to the same GTFS service day.
+
+## What broke and how I fixed it
+
+| What I saw | What worked |
+| --- | --- |
+| The ADF Notebook activity rejected `Standard_D4_v5`. Other classic VM sizes either hit my Azure for Students quota or were unavailable in Germany West Central. | I created a saved Databricks job with a serverless Notebook task and called it through ADF’s **Databricks Job** activity. |
+| The ADF job picker kept loading, and the Databricks workspace showed an empty jobs list. | I saved and ran the job in Databricks first, then selected it in ADF. |
+| The notebook received an empty folder parameter, and the example Delta target schema was missing. | I passed the current staged batch path explicitly and used an existing Unity Catalog schema for the table. |
+| The upstream stop validation returned “Spark cluster not found” during ADF debugging. | I restarted the ADF Data Flow debug session and reran the pipeline. |
+
+[See the exact errors and job parameters in the GitHub README](https://github.com/MahtabSh/metropulse-berlin-adf#troubleshooting-the-azure-run).
+
 ## What the timetable can answer
 
 I used a local Python notebook to ask how many departures were scheduled per hour at Berlin Hauptbahnhof. It selects stops and platforms under the station, filters trips using the service calendar and its date-specific exceptions, and counts timed departures where boarding is permitted. It also keeps GTFS times such as `25:00:00` with the Saturday service day, even though the clock has passed midnight.
 
 ![Scheduled departures by hour at Berlin Hauptbahnhof, with after-midnight departures highlighted in orange](/projects/metropulse-berlin/scheduled-departures.png)
 
-For the 28 November 2026 service day, the notebook counted **2,096 scheduled departures**. The weather forecast stays in raw storage. The chart uses the timetable alone.
+For the 28 November 2026 service day, the local notebook counted **2,096 scheduled departures**. The weather forecast stays in raw storage. The chart uses the timetable alone.
 
 ## Failure, recovery, and alerting
 
