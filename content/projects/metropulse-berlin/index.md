@@ -26,6 +26,10 @@ After extraction succeeds, an ADF Mapping Data Flow checks the staged `stops.txt
 
 The schedule stamps the batch with Berlin’s calendar date. Once validation succeeds, ADF passes the same staged batch, the timetable service date, and the station ID to Databricks. A PySpark notebook reads the files through a Unity Catalog volume and writes one row per station, service date, and service hour to `hourly_departures`.
 
+![ADF run with green success checks for source ingestion, VBB extraction, stop validation, and the hourly departures Databricks job](adf-successful-daily-run.png)
+
+*The completed parent pipeline run, including the Databricks job.*
+
 The first attempt to run the notebook from ADF hit VM quota and capacity errors. I moved it to a saved serverless job and called it with ADF’s **Databricks Job** activity. I also recovered from an upstream ADF debug cluster error by restarting the Data Flow debug session. [See the errors and fixes](/posts/what-happens-in-one-metropulse-run/#what-broke-and-how-i-fixed-it).
 
 ## A Saturday at Berlin Hauptbahnhof

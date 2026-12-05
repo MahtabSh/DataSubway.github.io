@@ -71,6 +71,10 @@ The ADF Schedule trigger converts its scheduled time to Berlin’s calendar date
 
 After stop validation succeeds, ADF calls a saved Databricks job with three inputs. `stops_folder` is the Unity Catalog volume path to the exact batch, `service_date` selects the timetable day, and `station_id` identifies Berlin Hauptbahnhof. The PySpark notebook applies the GTFS calendar and date exceptions, counts departures where boarding is permitted, and writes the result to `hourly_departures`. Hours after midnight can still belong to the same GTFS service day.
 
+![Successful ADF run showing source ingestion, VBB extraction, stop validation, and Build_Hourly_Departures](/projects/metropulse-berlin/adf-successful-daily-run.png)
+
+*All four activities succeeded in the captured run.*
+
 ## What broke and how I fixed it
 
 | What I saw | What worked |
